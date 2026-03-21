@@ -138,7 +138,7 @@ def transcribe_file(
     stream: Annotated[bool, Form()] = False,
     # non standard parameters
     hotwords: Annotated[str | None, Form()] = None,
-    without_timestamps: Annotated[bool, Form()] = True,
+    without_timestamps: Annotated[bool, Form()] = False,
 ) -> Response | StreamingResponse:
     timestamp_granularities = asyncio.run(get_timestamp_granularities(request))
     if timestamp_granularities != DEFAULT_TIMESTAMP_GRANULARITIES and response_format != "verbose_json":

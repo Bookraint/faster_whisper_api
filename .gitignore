@@ -1,4 +1,9 @@
 # https://github.com/github/gitignore/blob/main/Python.gitignore
+
+# models
+models/
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
