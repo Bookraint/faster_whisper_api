@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from fastapi import (
     APIRouter,
     Form,
+    Query,
     Request,
     Response,
 )
@@ -146,6 +147,10 @@ def transcribe_file(
     # non standard parameters
     hotwords: Annotated[str | None, Form()] = None,
     without_timestamps: Annotated[bool, Form()] = False,
+    # VAD 参数（query string，方便客户端按需覆盖，不传则使用服务端默认值）
+    vad_threshold: Annotated[float | None, Query(ge=0.0, le=1.0)] = None,
+    vad_min_silence_ms: Annotated[int | None, Query(ge=0)] = None,
+    vad_speech_pad_ms: Annotated[int | None, Query(ge=0)] = None,
 ) -> Response | StreamingResponse:
     timestamp_granularities = asyncio.run(get_timestamp_granularities(request))
     if timestamp_granularities != DEFAULT_TIMESTAMP_GRANULARITIES and response_format != "verbose_json":
@@ -158,7 +163,15 @@ def transcribe_file(
         model, transcription_model_card_data, executor_registry.transcription
     )
 
-    vad_request = VadRequest(audio=audio, vad_options=DEFAULT_VAD_OPTIONS)
+    # 用客户端传入的参数覆盖默认 VAD 配置（只覆盖明确传入的字段）
+    vad_options = DEFAULT_VAD_OPTIONS.model_copy(update={
+        k: v for k, v in {
+            "threshold": vad_threshold,
+            "min_silence_duration_ms": vad_min_silence_ms,
+            "speech_pad_ms": vad_speech_pad_ms,
+        }.items() if v is not None
+    })
+    vad_request = VadRequest(audio=audio, vad_options=vad_options)
     speech_segments = executor_registry.vad.model_manager.handle_vad_request(vad_request)
 
     transcription_request = TranscriptionRequest(
