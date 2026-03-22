@@ -44,8 +44,15 @@ RESPONSE_FORMATS = ("text", "json", "verbose_json", "srt", "vtt")
 # https://platform.openai.com/docs/api-reference/audio/createTranscription#audio-createtranscription-response_format
 DEFAULT_RESPONSE_FORMAT: ResponseFormat = "json"
 
-# NOTE: copied from `faster_whisper.transcribe`
-DEFAULT_VAD_OPTIONS = VadOptions(min_silence_duration_ms=160, max_speech_duration_s=30)
+# 降低 threshold 使 VAD 更敏感，避免轻声/快速语流被过滤漏检；
+# 增大 min_silence_duration_ms 避免短停顿把连续语流切碎；
+# 增大 speech_pad_ms 保留边界上下文，防止 Whisper 在段首/段尾截断产生错误。
+DEFAULT_VAD_OPTIONS = VadOptions(
+    threshold=0.3,
+    min_silence_duration_ms=500,
+    speech_pad_ms=600,
+    max_speech_duration_s=30,
+)
 
 
 def translation_response_to_http_response(res: TranslationResponse) -> Response:  # noqa: RET503
